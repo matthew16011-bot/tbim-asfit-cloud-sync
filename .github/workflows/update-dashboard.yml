@@ -1,0 +1,33 @@
+name: Auto-Update As-fit Dashboard (Cloud)
+
+on:
+  schedule:
+    # Every 30 minutes from 08:00 to 23:30 HKT (00:00 to 15:30 UTC)
+    - cron: '*/30 0-15 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: asfit-dashboard-sync
+  cancel-in-progress: true
+
+jobs:
+  sync-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Sync SharePoint Excel + PDFs and publish encrypted Dashboard to Cloudflare
+        env:
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_WORKER_NAME: ${{ vars.CF_WORKER_NAME || 'tbim-asfit-dashboard' }}
+          DASHBOARD_PASSWORD: ${{ secrets.DASHBOARD_PASSWORD || 'tbim20261115' }}
+        run: |
+          dotnet run -c Release -- --cloud
